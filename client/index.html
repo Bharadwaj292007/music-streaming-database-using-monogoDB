@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Music App</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      color: white;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 200px;
+      background-color: #000;
+      padding: 20px;
+    }
+
+    .sidebar h2 {
+      color: #1DB954;
+    }
+
+    .sidebar p {
+      cursor: pointer;
+      margin: 15px 0;
+    }
+
+    /* Main */
+    .main {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    /* Header */
+    .header {
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+
+    /* Song list */
+    .song {
+      padding: 10px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .song:hover {
+      background-color: #1a1a1a;
+    }
+
+    button {
+      background-color: #1DB954;
+      border: none;
+      padding: 5px 10px;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* Bottom player */
+    .player {
+      position: fixed;
+      bottom: 0;
+      left: 200px;
+      right: 0;
+      height: 60px;
+      background: #181818;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    input {
+      padding: 5px;
+      margin-right: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>My Music</h2>
+    <p onclick="loadSongs()">Songs</p>
+    <p onclick="showPlaylists()">Playlists</p>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Playlist Section -->
+<div id="playlistSection" style="margin-top:20px; display:none;">
+  <h2>Playlists 🎶</h2>
+
+  <input id="playlistName" placeholder="Playlist name">
+  <button onclick="createPlaylist()">Create</button>
+
+  <button onclick="loadPlaylists()">Load</button>
+
+  <div id="playlists"></div>
+</div>
+    <div class="header">Your Songs 🎵</div>
+
+    <input id="title" placeholder="Song title">
+    <input id="artist" placeholder="Artist">
+    <button onclick="addSong()">Add</button>
+    <select id="playlistSelect"></select>
+<button onclick="loadPlaylistsIntoDropdown()">Load Playlists</button>
+
+    <div id="songs"></div>
+  </div>
+
+</div>
+
+<!-- Player -->
+<div class="player">
+  🎧 Music Player (Next step: play songs)
+</div>
+
+<script>
+  const API = "http://localhost:5000/api/songs";
+
+  async function loadSongs() {
+    const res = await fetch(API);
+    const data = await res.json();
+
+    const songsDiv = document.getElementById("songs");
+    songsDiv.innerHTML = "";
+
+    data.forEach(song => {
+      const div = document.createElement("div");
+      div.className = "song";
+      div.innerHTML = `
+        ${song.title} - ${song.artist}
+        <button onclick="playSong('${song.title}')">Play</button>
+        <button onclick="addToPlaylist('${song._id}')">Add</button>
+      `;
+      songsDiv.appendChild(div);
+    });
+  }
+const PLAYLIST_API = "http://localhost:5000/api/playlists";
+
+// Show playlist section
+function showPlaylists() {
+  document.getElementById("playlistSection").style.display = "block";
+  loadPlaylists();
+}
+
+// Create playlist
+async function createPlaylist() {
+  const name = document.getElementById("playlistName").value;
+
+  await fetch(PLAYLIST_API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name })
+  });
+
+  loadPlaylists();
+}
+
+// Load playlists (list)
+async function loadPlaylists() {
+  const res = await fetch(PLAYLIST_API);
+  const data = await res.json();
+
+  const div = document.getElementById("playlists");
+  div.innerHTML = "";
+
+  data.forEach(p => {
+    const el = document.createElement("div");
+    el.className = "song";
+    el.innerHTML = `<b>${p.name}</b> - ${p.songs.length} songs`;
+    div.appendChild(el);
+  });
+}
+
+// Load playlists into dropdown
+async function loadPlaylistsIntoDropdown() {
+  const res = await fetch(PLAYLIST_API);
+  const data = await res.json();
+
+  const select = document.getElementById("playlistSelect");
+  select.innerHTML = "";
+
+  data.forEach(p => {
+    const option = document.createElement("option");
+    option.value = p._id;
+    option.textContent = p.name;
+    select.appendChild(option);
+  });
+}
+
+// Add song to playlist
+async function addToPlaylist(songId) {
+  const playlistId = document.getElementById("playlistSelect").value;
+
+  if (!playlistId) {
+    alert("Please load and select a playlist first!");
+    return;
+  }
+
+  await fetch(`${PLAYLIST_API}/${playlistId}/add`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ songId })
+  });
+
+  alert("Song added to playlist!");
+}
+  async function addSong() {
+    const title = document.getElementById("title").value;
+    const artist = document.getElementById("artist").value;
+
+    await fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, artist })
+    });
+
+    loadSongs();
+  }
+
+  function playSong(title) {
+    alert("Playing: " + title);
+  }
+  window.onload = () => {
+  loadSongs();
+  loadPlaylistsIntoDropdown(); // ⭐ this line loads playlists automatically
+};
+</script>
+
+</body>
+</html>
